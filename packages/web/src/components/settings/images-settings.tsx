@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR, { mutate } from "swr";
 import { useRepos } from "@/hooks/use-repos";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ErrorBanner } from "@/components/ui/error-banner";
@@ -37,6 +38,7 @@ export function ImagesSettings() {
   const [togglingRepos, setTogglingRepos] = useState<Set<string>>(new Set());
   const [triggeringRepos, setTriggeringRepos] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("");
 
   if (!repoImagesSupported) {
     return (
@@ -127,6 +129,16 @@ export function ImagesSettings() {
     );
   }
 
+  const sortedRepos = [...repos].sort((a, b) =>
+    `${a.owner}/${a.name}`.toLowerCase().localeCompare(`${b.owner}/${b.name}`.toLowerCase())
+  );
+
+  const filteredRepos = filter.trim()
+    ? sortedRepos.filter((repo) =>
+        `${repo.owner}/${repo.name}`.toLowerCase().includes(filter.trim().toLowerCase())
+      )
+    : sortedRepos;
+
   return (
     <TooltipProvider>
       <div>
@@ -138,8 +150,15 @@ export function ImagesSettings() {
 
         {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
+        <Input
+          placeholder="Filter repositories..."
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="mb-4"
+        />
+
         <div className="space-y-2">
-          {repos.map((repo) => {
+          {filteredRepos.map((repo) => {
             const repoKey = `${repo.owner}/${repo.name}`.toLowerCase();
             const isEnabled = enabledRepos.has(repoKey);
             const isToggling = togglingRepos.has(repoKey);
@@ -184,6 +203,9 @@ export function ImagesSettings() {
           <p className="text-sm text-muted-foreground">
             No repositories found. Install the GitHub App on repositories to get started.
           </p>
+        )}
+        {repos.length > 0 && filteredRepos.length === 0 && (
+          <p className="text-sm text-muted-foreground">No repositories match your filter.</p>
         )}
       </div>
     </TooltipProvider>
